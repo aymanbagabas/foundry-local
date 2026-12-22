@@ -539,6 +539,8 @@ typedef struct flConfigurationApi {
     flStatusPtr (*SetAdditionalOptions)(flConfiguration* config, const flKeyValuePairs* options);
     flStatusPtr (*SetUseSharedHost)(flConfiguration* config, _Bool enabled);
     flStatusPtr (*SetModelHttpTransport)(flConfiguration* config, const flHttpTransport* transport);
+    /* New runtimes can append fields beyond this negotiated prefix. */
+    ...;
 } flConfigurationApi;
 
 /* -----------------------------------------------------------------------

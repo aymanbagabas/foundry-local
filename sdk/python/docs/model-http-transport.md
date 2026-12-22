@@ -239,8 +239,10 @@ downloads are outside this interface. **Azure Registry catalogs
 (`CatalogType.AZURE_REGISTRY`) are explicitly unsupported** with a custom transport:
 native code rejects them before credentials or network access.
 
-In shared-host mode acquisition and callbacks stay in the client process; no
-Python callback or handle is transferred to the shared host.
+Shared hosting does not yet support custom transports. Manager creation with
+`use_shared_host=True` and a custom transport raises `FoundryLocalException`
+with `NOT_IMPLEMENTED` before host initialization or network requests.
+Use in-process execution with a custom transport.
 
 Native configuration copies the callback table and retains the bridge. Each
 native retain owns a CPython reference; release balances it independently of
