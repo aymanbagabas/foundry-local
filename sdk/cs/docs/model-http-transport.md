@@ -130,7 +130,7 @@ It asserts zero models, actual callback invocation and balanced operation releas
 No external network, credentials, inference or model weights are required.
 
 ```sh
-dotnet run --project sdk_v2/cs/examples/ModelHttpTransport
+dotnet run --project sdk/cs/examples/ModelHttpTransport
 ```
 
 For an actual HTTP catalog endpoint, append `-- --http <catalog-url>`. That mode
@@ -140,7 +140,7 @@ That mode now configures a ten-second connection timeout through the new callbac
 Append `--proxy <proxy-url>` to exercise explicit proxy routing, for example:
 
 ```sh
-dotnet run --project sdk_v2/cs/examples/ModelHttpTransport -- \
+dotnet run --project sdk/cs/examples/ModelHttpTransport -- \
   --http http://catalog.invalid/catalog --proxy http://127.0.0.1:8080
 ```
 
