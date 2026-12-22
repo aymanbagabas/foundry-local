@@ -80,7 +80,7 @@ An executable, network-independent example registers this adapter with a real na
 model from a loopback server:
 
 ```sh
-cd sdk_v2/js
+cd sdk/js
 npm run build
 node examples/modelHttpTransport.mjs
 # Native Node HTTP transport: 1 loopback catalog request(s), 1 model (example)
