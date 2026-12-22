@@ -20,6 +20,9 @@ const manager = new addon.Manager({
     events.push(event.type);
     if (event.type === workerData.block) {
       parentPort.postMessage("blocked");
+      if (workerData.blockInCallback) {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0);
+      }
       return new Promise(() => {});
     }
     if (workerData.rejectNotifications) {

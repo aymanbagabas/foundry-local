@@ -278,7 +278,28 @@ describe("model HTTP native transport bridge", () => {
     }
   });
 
-  it.each(["create", "send", "read"])("terminates an environment during pending %s", async (block) => {
+  it("keeps the environment open after a callback throws", async () => {
+    manager.dispose();
+    let threw = false;
+    manager = new addon.Manager({
+      appName: "native-callback-exception",
+      appDataDir: resolve(directory, "callback-exception"),
+      disableNonessentialTelemetry: true,
+      modelHttpTransportCallback(event) {
+        if (event.type === "create") {
+          threw = true;
+          throw Object.assign(new Error("callback cancellation"), { name: "AbortError" });
+        }
+        return undefined;
+      },
+    });
+    const failing = await manager.getCatalogAsync();
+    expect(await failing.getModelsAsync()).toEqual([]);
+    expect(threw).toBe(true);
+    expect(await manager.getCatalogAsync()).toBeDefined();
+  });
+
+  it.each(["create", "send", "read", "callback"])("terminates an environment during pending %s", async (block) => {
     manager.dispose();
     const workerDirectory = mkdtempSync(resolve(build, "model-http-worker-"));
     const libraries =
@@ -294,7 +315,8 @@ describe("model HTTP native transport bridge", () => {
         runtime,
         directory: workerDirectory,
         libraries,
-        block,
+        block: block === "callback" ? "read" : block,
+        blockInCallback: block === "callback",
         // Exercise all registered dedicated jobs, including cancellation racing callback admission.
         operations: 8,
       },

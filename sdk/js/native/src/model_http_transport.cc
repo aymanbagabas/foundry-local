@@ -11,6 +11,7 @@
 #include <cmath>
 #include <condition_variable>
 #include <cstring>
+#include <initializer_list>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -89,6 +90,28 @@ void ClearPendingException(napi_env env) noexcept {
     napi_value ignored;
     napi_get_and_clear_last_exception(env, &ignored);
   }
+}
+
+Napi::Value InvokeJs(Napi::Env env, WorkerEnvironment& environment, napi_value receiver, napi_value function,
+                     std::initializer_list<napi_value> arguments) {
+  napi_value result;
+  const auto status = napi_call_function(env, receiver, function, arguments.size(), arguments.begin(), &result);
+  napi_value exception = nullptr;
+  if (status != napi_ok) {
+    bool pending = false;
+    if (napi_is_exception_pending(env, &pending) == napi_ok && pending) {
+      napi_get_and_clear_last_exception(env, &exception);
+    }
+  }
+  // Termination can leave a pending exception. Clear it before the probe can distinguish shutdown from a JS throw.
+  if (environment.CheckClosing()) {
+    throw std::runtime_error("JavaScript environment closed during HTTP callback");
+  }
+  if (status != napi_ok) {
+    if (exception) napi_throw(env, exception);
+    throw Napi::Error::New(env);
+  }
+  return Napi::Value(env, result);
 }
 
 bool IsHeaderName(const std::string& value) {
@@ -366,7 +389,7 @@ class Bridge {
       } else if (std::strcmp(event->type, "read") == 0) {
         object.Set("capacity", Napi::Number::New(env, static_cast<double>(event->capacity)));
       }
-      auto result = Napi::Function(env, raw_callback).Call({object});
+      auto result = InvokeJs(env, *environment, env.Undefined(), raw_callback, {object});
       auto fulfilled = Napi::Function::New(
           env, [ticket, environment, type = event->type, capacity = event->capacity](const Napi::CallbackInfo& info) {
             if (!ticket || environment->closing.load(std::memory_order_acquire)) return;
@@ -391,8 +414,8 @@ class Bridge {
       });
       // Notifications also need assimilation: a rejected cancel/close Promise must never become unhandled.
       auto promise_ctor = env.Global().Get("Promise").As<Napi::Object>();
-      auto promise = promise_ctor.Get("resolve").As<Napi::Function>().Call(promise_ctor, {result}).As<Napi::Object>();
-      promise.Get("then").As<Napi::Function>().Call(promise, {fulfilled, rejected});
+      auto promise = InvokeJs(env, *environment, promise_ctor, promise_ctor.Get("resolve"), {result}).As<Napi::Object>();
+      InvokeJs(env, *environment, promise, promise.Get("then"), {fulfilled, rejected});
     } catch (const Napi::Error& error) {
       ClearPendingException(env);
       if (ticket) {
