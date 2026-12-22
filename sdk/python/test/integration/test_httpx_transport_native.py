@@ -11,16 +11,23 @@ from pathlib import Path
 
 import pytest
 
-from foundry_local_sdk import Configuration, FoundryLocalManager
+from foundry_local_sdk import Configuration, FoundryLocalException, FoundryLocalManager
 from foundry_local_sdk._native.api import api
 from foundry_local_sdk.httpx_transport import HttpxModelHttpTransport
 
 
 @pytest.mark.parametrize("shared_host", [False, True])
-def test_native_registered_httpx_adapter_queries_real_loopback_catalog(shared_host, capsys):
+def test_native_registered_httpx_adapter_checks_host_mode(shared_host, capsys):
     # Fail rather than skip if the requested optional adapter/native runtime is absent.
     assert api.api_version >= 5
     example = runpy.run_path(str(Path(__file__).parents[2] / "examples/httpx_model_http_transport.py"))
+    if shared_host:
+        with pytest.raises(FoundryLocalException, match="custom model HTTP transports") as error:
+            example["main"](use_shared_host=True)
+        assert error.value.error_code == 1
+        assert capsys.readouterr().out == ""
+        return
+
     example["main"](use_shared_host=shared_host)
     assert "Native HTTPX transport: 1 loopback catalog requests, 0 models, adapter closed" in capsys.readouterr().out
 

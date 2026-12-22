@@ -46,11 +46,10 @@ def test_native_example_registers_and_streams():
     _EXAMPLE["main"]()
 
 
-@pytest.mark.parametrize("shared_host", [False, True])
-def test_native_manager_retains_callbacks_after_python_owners_are_collected(tmp_path, shared_host):
+def test_native_manager_retains_callbacks_after_python_owners_are_collected(tmp_path):
     transport = InMemoryTransport()
     reference = weakref.ref(transport)
-    config = configuration(tmp_path, transport, use_shared_host=shared_host)
+    config = configuration(tmp_path, transport)
     before = vars(config).copy()
     native_config = config._build_native()
     assert vars(config) == before
@@ -75,6 +74,18 @@ def test_native_manager_retains_callbacks_after_python_owners_are_collected(tmp_
         del transport
     finally:
         api.root.Manager_Release(output[0])
+    gc.collect()
+    assert reference() is None
+
+
+def test_native_shared_host_rejects_transport_before_callbacks_and_releases_context(tmp_path):
+    transport = InMemoryTransport()
+    reference = weakref.ref(transport)
+    with pytest.raises(FoundryLocalException, match="custom model HTTP transports") as error:
+        FoundryLocalManager(configuration(tmp_path, transport, use_shared_host=True))
+    assert error.value.error_code == 1
+    assert transport.requests == []
+    del transport, error
     gc.collect()
     assert reference() is None
 
