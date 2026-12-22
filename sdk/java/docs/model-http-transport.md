@@ -179,7 +179,7 @@ The tests verify wire behavior rather than infer guarantees from the absence of 
 
 ## Run the example and focused tests
 
-Run these commands from `sdk_v2/java` with JDK 17 and Maven:
+Run these commands from `sdk/java` with JDK 17 and Maven:
 
 ```sh
 mvn -q -DskipTests package dependency:build-classpath -Dmdep.outputFile=target/classpath.txt
