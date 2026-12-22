@@ -6,7 +6,9 @@ Foundry still controls retries, regions, ranges, checksums, and cache completion
 
 The transport covers public catalogs, registry resolution, blob enumeration, HEAD requests, and model downloads.
 It does not cover telemetry, inference requests, or execution-provider downloads.
-Native shared-host mode keeps these callbacks in the client process.
+Shared hosting does not yet support custom transports.
+Manager creation returns `NOT_IMPLEMENTED` before host initialization or network requests.
+Use in-process execution with a custom transport.
 Azure Registry catalogs explicitly reject a custom transport before credential or network access.
 This preview does not expose Azure Registry catalog options.
 
