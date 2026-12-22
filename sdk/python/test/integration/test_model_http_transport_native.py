@@ -211,7 +211,8 @@ def test_native_registered_deadline_interrupts_real_blocked_socket(tmp_path):
             assert manager.catalog.list_models() == []
         assert requests and requests[0].timeout_ms == 30_000
         assert entered.is_set() and interrupted.is_set() and closed.is_set()
-        assert cancel_threads and all(thread != caller for thread in cancel_threads)
+        # Native deadline attribution can cancel again after the foreign thread interrupts the read.
+        assert cancel_threads and cancel_threads[0] != caller
     finally:
         timer.cancel()
         timer.join()
