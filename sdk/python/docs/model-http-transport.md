@@ -260,7 +260,7 @@ checks balanced operation cleanup. It needs no model weights, credentials or net
 It is a deterministic demonstration, **not a network adapter**.
 
 ```bash
-cd sdk_v2/python
+cd sdk/python
 FOUNDRY_LOCAL_LIB_DIR=/absolute/path/to/native/bin \
 PYTHONPATH=src python examples/custom_model_http_transport.py
 ```
